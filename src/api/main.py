@@ -5,6 +5,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 
 import uvicorn
 import logging
+from logging.handlers import RotatingFileHandler
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Form
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,7 +25,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler("server.log", encoding="utf-8")
+        RotatingFileHandler("server.log", maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8")
     ]
 )
 logger = logging.getLogger(__name__)
@@ -49,11 +50,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Enable CORS for testing
+# Enable CORS (restrict via CORS_ORIGINS env var in production)
+cors_origins_env = os.getenv("CORS_ORIGINS", "").strip()
+cors_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()] if cors_origins_env else ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=cors_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

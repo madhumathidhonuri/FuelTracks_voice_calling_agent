@@ -1,9 +1,17 @@
 import unittest
 import time
+from unittest.mock import patch
 from src.conversation.llm_client import LLMClient
 
 
 class TestLLMClientFallback(unittest.IsolatedAsyncioTestCase):
+
+    def setUp(self):
+        self.settings_patcher = patch("src.conversation.llm_client.settings")
+        mock_settings = self.settings_patcher.start()
+        mock_settings.GEMINI_API_KEY = "test-gemini-key"
+        mock_settings.GROQ_API_KEY = "test-groq-key"
+        self.addCleanup(self.settings_patcher.stop)
 
     def test_get_healthy_models_default(self):
         """Cascade starts with Gemini (primary) then Groq models."""

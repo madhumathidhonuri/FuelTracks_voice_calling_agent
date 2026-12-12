@@ -100,6 +100,7 @@ def parse_excel_file(file_path: str, default_call_type: str = "lead_followup", d
             "row_num": row_num
         })
 
+    workbook.close()
     logger.info(f"Successfully parsed {len(customers)} customers from Excel.")
     return customers
 
