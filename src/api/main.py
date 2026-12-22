@@ -6,7 +6,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 import uvicorn
 import logging
 from logging.handlers import RotatingFileHandler
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Form
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File, BackgroundTasks, Form
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from config.settings import settings
@@ -324,6 +324,37 @@ async def start_campaign(
 async def get_campaign_status():
     global campaign_status
     return campaign_status
+
+# Single outbound call bridge (for WhatsApp chatbot / CRM triggers)
+@app.post("/api/calls/outbound")
+async def trigger_single_outbound_call(
+    payload: dict,
+    x_bot_secret: str | None = Header(default=None),
+):
+    expected_secret = os.getenv("VOICE_BRIDGE_SECRET") or os.getenv("WHATSAPP_APP_SECRET")
+    if expected_secret and x_bot_secret != expected_secret:
+        raise HTTPException(status_code=401, detail="Unauthorized bridge access")
+
+    phone = str(payload.get("phone") or "").strip()
+    if not phone:
+        raise HTTPException(status_code=400, detail="'phone' is required")
+
+    name = str(payload.get("name") or "Customer").strip()
+    product_interest = payload.get("product_interest")
+    call_type = str(payload.get("call_type") or "lead_followup").strip()
+
+    from src.telephony.outbound_caller import OutboundCaller
+    caller = OutboundCaller()
+    result = await caller.initiate_call(
+        customer_number=phone,
+        customer_name=name,
+        product_interest=product_interest,
+        call_type=call_type,
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=502, detail=result.get("error") or "Call initiation failed")
+    return {"success": True, "call_sid": result.get("call_sid"), "phone": phone}
+
 
 # Get recent calls list
 @app.get("/api/calls/recent")

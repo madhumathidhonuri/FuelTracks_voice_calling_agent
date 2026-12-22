@@ -138,6 +138,7 @@ class TestOutboundCalling(unittest.TestCase):
         ws.append(["Carol", "9999999999", None, "marketing"]) # Explicit marketing type
         ws.append(["Dave", "8888888888", None, None]) # Missing product & type
         wb.save("temp_test_marketing.xlsx")
+        wb.close()
         
         try:
             # Parse it with custom defaults
@@ -157,7 +158,32 @@ class TestOutboundCalling(unittest.TestCase):
             self.assertEqual(customers[1]["product_interest"], "Default GPS Tracker") # defaulted
         finally:
             if os.path.exists("temp_test_marketing.xlsx"):
-                os.remove("temp_test_marketing.xlsx")
+                try:
+                    os.remove("temp_test_marketing.xlsx")
+                except PermissionError:
+                    pass
+
+    def test_single_outbound_call_endpoint_auth_and_dispatch(self):
+        from fastapi.testclient import TestClient
+        from unittest.mock import AsyncMock, patch
+
+        with patch("src.utils.startup_check.check_env_vars"):
+            from src.api.main import app
+
+        client = TestClient(app)
+        with patch.dict(os.environ, {"VOICE_BRIDGE_SECRET": "bridge_sec_123"}):
+            unauth = client.post("/api/calls/outbound", json={"phone": "919876543210"})
+            self.assertEqual(unauth.status_code, 401)
+
+            with patch("src.telephony.outbound_caller.OutboundCaller.initiate_call", new_callable=AsyncMock) as mock_call:
+                mock_call.return_value = {"success": True, "call_sid": "CA_TEST_123"}
+                ok = client.post(
+                    "/api/calls/outbound",
+                    json={"phone": "919876543210", "name": "Murugan", "call_type": "support"},
+                    headers={"x-bot-secret": "bridge_sec_123"},
+                )
+                self.assertEqual(ok.status_code, 200)
+                self.assertEqual(ok.json()["call_sid"], "CA_TEST_123")
 
     def test_excel_parsing_bad_headers(self):
         # Create a temp Excel file with missing Phone header
