@@ -16,3 +16,5 @@ silero-vad==6.2.1
 onnxruntime==1.27.0
 webrtcvad-wheels==2.0.14
 asyncpg==0.29.0
+aiortc==1.9.0
+edge-tts>=7.4.2

@@ -13,6 +13,7 @@ from config.settings import settings
 from src.storage.database import init_db, get_call_logs, get_db_path
 from src.telephony.webhook_routes import router as webhook_router
 from src.telephony.exotel_handler import router as ws_router
+from src.telephony.meta_whatsapp_handler import router as meta_router
 import shutil
 import os
 import asyncio
@@ -376,6 +377,7 @@ async def get_call_history(call_sid: str):
 # Register Router Modules
 app.include_router(webhook_router)
 app.include_router(ws_router)
+app.include_router(meta_router)
 
 if __name__ == "__main__":
     logger.info(f"Starting server on {settings.HOST}:{settings.PORT}")

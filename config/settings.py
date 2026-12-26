@@ -17,6 +17,17 @@ class Settings:
     SARVAM_API_KEY: str = os.getenv("SARVAM_API_KEY", "")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+
+    # Provider selection (auto-defaults to free Groq + Edge TTS when Sarvam key is not set)
+    STT_PROVIDER: str = os.getenv("STT_PROVIDER", "sarvam" if os.getenv("SARVAM_API_KEY", "").strip() else "groq").lower()
+    TTS_PROVIDER: str = os.getenv("TTS_PROVIDER", "sarvam" if os.getenv("SARVAM_API_KEY", "").strip() else "edge").lower()
+    DEFAULT_LANGUAGE: str = os.getenv("DEFAULT_LANGUAGE", "te-IN")
+
+    # Meta WhatsApp Cloud Calling API
+    WHATSAPP_TOKEN: str = os.getenv("WHATSAPP_TOKEN", "")
+    WHATSAPP_PHONE_NUMBER_ID: str = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+    WHATSAPP_VERIFY_TOKEN: str = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
+    WHATSAPP_API_VERSION: str = os.getenv("WHATSAPP_API_VERSION", "v21.0")
     
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///voice_calling.db")
     HOST: str = os.getenv("HOST", "0.0.0.0")

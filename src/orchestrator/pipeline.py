@@ -3,10 +3,13 @@ import asyncio
 import time
 import re
 from typing import Tuple, List, Set
+from config.settings import settings
 from src.telephony.call_manager import CallSession
 from src.audio.vad import VoiceActivityDetector, calculate_rms
 from src.stt.sarvam_stt import SarvamSTTClient
+from src.stt.groq_stt import GroqSTTClient
 from src.tts.sarvam_tts import SarvamTTSClient
+from src.tts.edge_tts_client import EdgeTTSClient
 from src.orchestrator.turn_manager import TurnManager
 from src.storage.database import add_transcript_turn, aadd_transcript_turn
 
@@ -76,8 +79,11 @@ class AudioPipeline:
         )
         
         # API Clients
-        self.stt_client = SarvamSTTClient()
-        self.tts_client = SarvamTTSClient()
+        self.stt_client = GroqSTTClient() if settings.STT_PROVIDER == "groq" else SarvamSTTClient()
+        self.tts_client = EdgeTTSClient() if settings.TTS_PROVIDER == "edge" else SarvamTTSClient()
+        logger.info(
+            f"AudioPipeline initialized with STT={settings.STT_PROVIDER}, TTS={settings.TTS_PROVIDER}"
+        )
         
         # Concurrency: queues to decouple STT -> LLM stream -> TTS -> Playback
         self.stt_queue = asyncio.Queue()
@@ -140,7 +146,23 @@ class AudioPipeline:
             else:
                 tod = "hello"
 
-            if self.session.call_type == "inbound_routing":
+            tts_lang = self.session.conversation_manager.language_profile.primary_language
+            if tts_lang == "ta-IN":
+                sentences = [
+                    "வணக்கம்! ஃபியூயல் டிராக்ஸ் டெக்னாலஜிஸ் உங்களை வரவேற்கிறது.",
+                    "நான் உங்களுக்கு எப்படி உதவ முடியும்?",
+                ]
+            elif tts_lang == "hi-IN":
+                sentences = [
+                    "नमस्ते! फ्यूल ट्रैक्स टेक्नोलॉजीज़ में आपका स्वागत है।",
+                    "मैं आपकी क्या मदद कर सकता हूँ?",
+                ]
+            elif tts_lang == "te-IN":
+                sentences = [
+                    "నమస్కారం! ఫ్యూయల్ ట్రాక్స్ టెక్నాలజీస్‌కు స్వాగతం.",
+                    "నేను మీకు ఎలా సహాయం చేయగలను?",
+                ]
+            elif self.session.call_type == "inbound_routing":
                 sentences.append(f"Hello, {tod}! Thank you for calling Fuel Tracks Technologies.")
                 sentences.append("My name is Shreya.")
                 sentences.append("Are you calling about an existing account, or are you interested in GPS tracking for your fleet?")
@@ -158,7 +180,6 @@ class AudioPipeline:
             await aadd_transcript_turn(self.session.call_sid, "agent", full_greeting)
             
             # Enqueue each sentence directly for TTS synthesis concurrently
-            tts_lang = self.session.conversation_manager.language_profile.primary_language
             for sentence in sentences:
                 logger.info(f"Starting initial welcoming TTS task for: '{sentence}'")
                 task = asyncio.create_task(

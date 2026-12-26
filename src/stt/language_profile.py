@@ -24,9 +24,14 @@ class LanguageProfile:
         elif "hindi" in lower_transcript or "हिंदी" in lower_transcript or "हिन्दी" in lower_transcript:
             detected_language = "hi-IN"
             confidence = 1.0
+        elif "tamil" in lower_transcript or "தமிழ்" in lower_transcript:
+            detected_language = "ta-IN"
+            confidence = 1.0
         elif "english" in lower_transcript:
             detected_language = "en-IN"
             confidence = 1.0
+        elif detected_language not in ["te-IN", "ta-IN", "hi-IN", "en-IN"]:
+            detected_language = self.primary_language
             
         turn_data = {
             "detected_language": detected_language,
@@ -41,7 +46,7 @@ class LanguageProfile:
         lang_stats = {}
         for idx, turn in enumerate(recent_turns):
             lang = turn["detected_language"]
-            if lang not in ["en-IN", "hi-IN", "te-IN"]:
+            if lang not in ["en-IN", "te-IN", "ta-IN", "hi-IN"]:
                 continue
             if lang not in lang_stats:
                 lang_stats[lang] = {"count": 0, "last_index": idx}
