@@ -28,6 +28,11 @@ class Settings:
     WHATSAPP_PHONE_NUMBER_ID: str = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
     WHATSAPP_VERIFY_TOKEN: str = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
     WHATSAPP_API_VERSION: str = os.getenv("WHATSAPP_API_VERSION", "v21.0")
+
+    # Optional TURN relay server for WebRTC media behind NAT/cloud hosts (e.g. Render)
+    TURN_URL: str = os.getenv("TURN_URL", "")
+    TURN_USERNAME: str = os.getenv("TURN_USERNAME", "")
+    TURN_CREDENTIAL: str = os.getenv("TURN_CREDENTIAL", "")
     
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///voice_calling.db")
     HOST: str = os.getenv("HOST", "0.0.0.0")

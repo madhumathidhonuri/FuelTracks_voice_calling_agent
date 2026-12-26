@@ -118,11 +118,19 @@ async def _handle_connect_event(
         logger.info(f"Duplicate connect event for call_id={call_id}; ignoring.")
         return
 
-    pc = RTCPeerConnection(
-        configuration=RTCConfiguration(
-            iceServers=[RTCIceServer(urls=["stun:stun.l.google.com:19302"])]
+    ice_servers = [RTCIceServer(urls=["stun:stun.l.google.com:19302"])]
+    if settings.TURN_URL:
+        turn_urls = [u.strip() for u in settings.TURN_URL.split(",") if u.strip()]
+        ice_servers.append(
+            RTCIceServer(
+                urls=turn_urls,
+                username=settings.TURN_USERNAME or None,
+                credential=settings.TURN_CREDENTIAL or None,
+            )
         )
-    )
+        logger.info(f"Configured TURN relay server(s) for call {call_id}: {turn_urls}")
+
+    pc = RTCPeerConnection(configuration=RTCConfiguration(iceServers=ice_servers))
     agent_track = AgentAudioTrack()
     pc.addTrack(agent_track)
 
