@@ -32,7 +32,13 @@ if settings.TURN_URL:
             await _orig_gather(self, *args, **kwargs)
             relay = [c for c in self.local_candidates if getattr(c, "type", None) == "relay"]
             if relay:
-                self.local_candidates = relay
+                if hasattr(self, "_local_candidates") and isinstance(self._local_candidates, list):
+                    self._local_candidates[:] = relay
+                elif hasattr(self, "_protocols") and isinstance(self._protocols, list):
+                    self._protocols[:] = [
+                        p for p in self._protocols
+                        if getattr(getattr(p, "candidate", None), "type", None) == "relay"
+                    ]
                 logger.info(f"aioice local_candidates restricted to {len(relay)} relay candidate(s)")
 
         _AioiceConnection.gather_candidates = _relay_only_gather
