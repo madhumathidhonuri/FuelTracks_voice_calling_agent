@@ -203,6 +203,15 @@ async def _handle_connect_event(
         await _wait_for_ice_gathering(pc, timeout=2.0)
 
         sdp_answer = pc.localDescription.sdp
+        if settings.TURN_URL:
+            sdp_lines = sdp_answer.splitlines()
+            relay_only = [
+                line for line in sdp_lines
+                if not line.startswith("a=candidate:") or " typ relay" in line
+            ]
+            if any(l.startswith("a=candidate:") for l in relay_only):
+                sdp_answer = "\r\n".join(relay_only) + "\r\n"
+                logger.info(f"Filtered SDP answer to relay-only candidates for call {call_id}")
         await _post_meta_call_action(phone_number_id, call_id, "pre_accept", sdp_answer)
         accepted = await _post_meta_call_action(phone_number_id, call_id, "accept", sdp_answer)
         if not accepted:
