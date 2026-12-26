@@ -22,6 +22,23 @@ from src.telephony.meta_turn_manager import AgentAudioTrack, MetaWebRTCTurnManag
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Meta WhatsApp Calling"])
 
+if settings.TURN_URL:
+    try:
+        from aioice import Connection as _AioiceConnection
+
+        _orig_gather = _AioiceConnection.gather_candidates
+
+        async def _relay_only_gather(self, *args, **kwargs):
+            await _orig_gather(self, *args, **kwargs)
+            relay = [c for c in self.local_candidates if getattr(c, "type", None) == "relay"]
+            if relay:
+                self.local_candidates = relay
+                logger.info(f"aioice local_candidates restricted to {len(relay)} relay candidate(s)")
+
+        _AioiceConnection.gather_candidates = _relay_only_gather
+    except Exception as _exc:
+        logger.warning(f"Could not install aioice relay-only filter: {_exc}")
+
 meta_call_manager = CallManager()
 _active_calls: Dict[str, dict] = {}
 
