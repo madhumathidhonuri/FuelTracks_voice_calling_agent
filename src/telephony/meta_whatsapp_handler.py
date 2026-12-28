@@ -306,8 +306,26 @@ async def receive_meta_call_webhook(request: Request):
                 event = call_obj.get("event")
                 call_id = call_obj.get("id", "")
                 if event == "connect":
-                    asyncio.create_task(_handle_connect_event(phone_number_id, call_obj))
+                    from src.telephony.livekit_whatsapp_bridge import (
+                        handle_livekit_connect_event,
+                        is_livekit_enabled,
+                    )
+                    if is_livekit_enabled():
+                        asyncio.create_task(
+                            handle_livekit_connect_event(phone_number_id, call_obj, meta_call_manager)
+                        )
+                    else:
+                        asyncio.create_task(_handle_connect_event(phone_number_id, call_obj))
                 elif event == "terminate" and call_id:
-                    asyncio.create_task(_cleanup_call(call_id, outcome="completed"))
+                    from src.telephony.livekit_whatsapp_bridge import (
+                        cleanup_livekit_call,
+                        is_livekit_enabled,
+                    )
+                    if is_livekit_enabled():
+                        asyncio.create_task(
+                            cleanup_livekit_call(call_id, meta_call_manager, outcome="completed")
+                        )
+                    else:
+                        asyncio.create_task(_cleanup_call(call_id, outcome="completed"))
 
     return JSONResponse({"status": "ok"})

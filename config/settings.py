@@ -37,6 +37,11 @@ class Settings:
     # Optional NAT IP mapping for EC2/cloud VMs (rewrites private host IP in SDP answer)
     PRIVATE_IP: str = os.getenv("PRIVATE_IP", "")
     PUBLIC_IP: str = os.getenv("PUBLIC_IP", "")
+
+    # LiveKit Cloud WhatsApp Connector (replaces raw aiortc when set)
+    LIVEKIT_URL: str = os.getenv("LIVEKIT_URL", "")
+    LIVEKIT_API_KEY: str = os.getenv("LIVEKIT_API_KEY", "")
+    LIVEKIT_API_SECRET: str = os.getenv("LIVEKIT_API_SECRET", "")
     
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///voice_calling.db")
     HOST: str = os.getenv("HOST", "0.0.0.0")
