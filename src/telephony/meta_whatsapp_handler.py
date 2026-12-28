@@ -226,6 +226,11 @@ async def _handle_connect_event(
         await _wait_for_ice_gathering(pc, timeout=2.0)
 
         sdp_answer = pc.localDescription.sdp
+        if settings.PUBLIC_IP and settings.PRIVATE_IP:
+            sdp_answer = sdp_answer.replace(settings.PRIVATE_IP, settings.PUBLIC_IP)
+            logger.info(
+                f"Rewrote SDP answer IP {settings.PRIVATE_IP} -> {settings.PUBLIC_IP} for call {call_id}"
+            )
         if settings.TURN_URL:
             sdp_lines = sdp_answer.splitlines()
             relay_only = [

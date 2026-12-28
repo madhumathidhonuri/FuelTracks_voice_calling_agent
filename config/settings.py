@@ -33,6 +33,10 @@ class Settings:
     TURN_URL: str = os.getenv("TURN_URL", "")
     TURN_USERNAME: str = os.getenv("TURN_USERNAME", "")
     TURN_CREDENTIAL: str = os.getenv("TURN_CREDENTIAL", "")
+
+    # Optional NAT IP mapping for EC2/cloud VMs (rewrites private host IP in SDP answer)
+    PRIVATE_IP: str = os.getenv("PRIVATE_IP", "")
+    PUBLIC_IP: str = os.getenv("PUBLIC_IP", "")
     
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///voice_calling.db")
     HOST: str = os.getenv("HOST", "0.0.0.0")
