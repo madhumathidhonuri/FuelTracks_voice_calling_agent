@@ -226,6 +226,9 @@ async def _handle_connect_event(
         await _wait_for_ice_gathering(pc, timeout=2.0)
 
         sdp_answer = pc.localDescription.sdp
+        if "a=setup:passive" in sdp_answer:
+            sdp_answer = sdp_answer.replace("a=setup:passive", "a=setup:active")
+            logger.info(f"Rewrote SDP answer DTLS role passive -> active for call {call_id}")
         if settings.PUBLIC_IP and settings.PRIVATE_IP:
             sdp_answer = sdp_answer.replace(settings.PRIVATE_IP, settings.PUBLIC_IP)
             logger.info(
