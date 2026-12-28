@@ -176,13 +176,15 @@ async def handle_livekit_connect_event(
     )
 
     try:
+        from livekit.protocol import rtc as proto_rtc
+        sdp_obj = proto_rtc.SessionDescription(type="offer", sdp=sdp_offer)
         resp = await lkapi.connector.accept_whatsapp_call(
             lk_api.AcceptWhatsAppCallRequest(
                 whatsapp_call_id=call_id,
                 whatsapp_phone_number_id=phone_number_id,
                 whatsapp_cloud_api_version=settings.WHATSAPP_API_VERSION.lstrip("v"),
                 whatsapp_api_key=settings.WHATSAPP_TOKEN,
-                sdp=lk_api.SessionDescription(type="offer", sdp=sdp_offer),
+                sdp=sdp_obj,
                 room_name=safe_room,
             )
         )
