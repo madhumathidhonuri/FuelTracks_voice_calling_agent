@@ -20,6 +20,8 @@ from src.telephony.call_manager import CallManager
 from src.telephony.meta_turn_manager import AgentAudioTrack, MetaWebRTCTurnManager
 
 logger = logging.getLogger(__name__)
+logging.getLogger("aiortc.rtcdtlstransport").setLevel(logging.DEBUG)
+logging.getLogger("aiortc.rtcpeerconnection").setLevel(logging.DEBUG)
 router = APIRouter(tags=["Meta WhatsApp Calling"])
 
 if settings.TURN_URL:
@@ -220,6 +222,7 @@ async def _handle_connect_event(
     state["hangup_watcher_task"] = asyncio.create_task(_watch_hangup())
 
     try:
+        logger.info(f"[SDP OFFER] call={call_id}\n{sdp_offer}")
         await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp_offer, type="offer"))
         answer = await pc.createAnswer()
         await pc.setLocalDescription(answer)
@@ -243,6 +246,7 @@ async def _handle_connect_event(
             if any(l.startswith("a=candidate:") for l in relay_only):
                 sdp_answer = "\r\n".join(relay_only) + "\r\n"
                 logger.info(f"Filtered SDP answer to relay-only candidates for call {call_id}")
+        logger.info(f"[SDP ANSWER] call={call_id}\n{sdp_answer}")
         await _post_meta_call_action(phone_number_id, call_id, "pre_accept", sdp_answer)
         accepted = await _post_meta_call_action(phone_number_id, call_id, "accept", sdp_answer)
         if not accepted:
