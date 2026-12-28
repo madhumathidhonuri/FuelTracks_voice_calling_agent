@@ -229,6 +229,12 @@ async def _handle_connect_event(
         await _wait_for_ice_gathering(pc, timeout=2.0)
 
         sdp_answer = pc.localDescription.sdp
+        # Remove Docker bridge (172.17.0.1) candidates so Meta only sees the reachable EC2 IP
+        sdp_lines = [
+            line for line in sdp_answer.splitlines()
+            if "172.17.0.1" not in line
+        ]
+        sdp_answer = "\r\n".join(sdp_lines) + "\r\n"
         if "a=setup:passive" in sdp_answer:
             sdp_answer = sdp_answer.replace("a=setup:passive", "a=setup:active")
             logger.info(f"Rewrote SDP answer DTLS role passive -> active for call {call_id}")
@@ -247,7 +253,6 @@ async def _handle_connect_event(
                 sdp_answer = "\r\n".join(relay_only) + "\r\n"
                 logger.info(f"Filtered SDP answer to relay-only candidates for call {call_id}")
         logger.info(f"[SDP ANSWER] call={call_id}\n{sdp_answer}")
-        await _post_meta_call_action(phone_number_id, call_id, "pre_accept", sdp_answer)
         accepted = await _post_meta_call_action(phone_number_id, call_id, "accept", sdp_answer)
         if not accepted:
             await _cleanup_call(call_id, outcome="failed")
