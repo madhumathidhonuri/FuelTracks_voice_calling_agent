@@ -36,7 +36,7 @@ if settings.TURN_URL:
             if relay:
                 if hasattr(self, "_local_candidates") and isinstance(self._local_candidates, list):
                     self._local_candidates[:] = relay
-                elif hasattr(self, "_protocols") and isinstance(self._protocols, list):
+                if hasattr(self, "_protocols") and isinstance(self._protocols, list):
                     self._protocols[:] = [
                         p for p in self._protocols
                         if getattr(getattr(p, "candidate", None), "type", None) == "relay"
