@@ -265,10 +265,13 @@ async def parse_campaign_excel(
     default_product: str = Form(None)
 ):
     try:
-        # Save file temporarily
-        temp_dir = Path(settings.BASE_DIR) / "scratch"
+        # Save file temporarily with sanitized filename to prevent path traversal
+        temp_dir = (Path(settings.BASE_DIR) / "scratch").resolve()
         temp_dir.mkdir(exist_ok=True)
-        temp_path = temp_dir / file.filename
+        safe_filename = Path(file.filename or "upload.xlsx").name
+        temp_path = (temp_dir / safe_filename).resolve()
+        if not temp_path.is_relative_to(temp_dir):
+            raise HTTPException(status_code=400, detail="Invalid filename")
         
         with open(temp_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)

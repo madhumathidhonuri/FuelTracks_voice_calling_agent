@@ -98,9 +98,18 @@ class CallManager:
         
     async def close_session(self, stream_sid: str, outcome: str = "completed"):
         session = self.sessions_by_stream.pop(stream_sid, None)
+        if not session:
+            # Handle synthetic keys for failed/unstreamed calls (e.g. "failed_<CallSid>", "no_stream_<CallSid>")
+            for prefix in ("failed_", "no_stream_"):
+                if stream_sid and stream_sid.startswith(prefix):
+                    call_sid = stream_sid[len(prefix):]
+                    session = self.sessions_by_call.get(call_sid)
+                    break
         if session:
             # Remove from call map
             self.sessions_by_call.pop(session.call_sid, None)
+            if session.stream_sid:
+                self.sessions_by_stream.pop(session.stream_sid, None)
             
             # Calculate duration
             end_time = datetime.now()

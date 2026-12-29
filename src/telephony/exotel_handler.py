@@ -43,8 +43,12 @@ async def websocket_endpoint(
                 logger.info(f"Call {session.call_sid} was marked for hangup. Terminating WebSocket connection.")
                 break
 
-            # Exotel sends JSON text envelopes
-            message = await websocket.receive_json()
+            # Exotel sends JSON text envelopes; use a short timeout so should_hangup is checked promptly
+            import asyncio
+            try:
+                message = await asyncio.wait_for(websocket.receive_json(), timeout=0.5)
+            except asyncio.TimeoutError:
+                continue
             event_type = message.get("event")
             
             # Check call duration limit (hard limit at 110 seconds for marketing, 3 minutes/180 seconds for others)
@@ -86,8 +90,8 @@ async def websocket_endpoint(
                 if not session:
                     logger.warning(f"No active session found for Call SID {resolved_call_sid}. Creating dynamic/outbound session on the fly.")
                     custom_params = start_data.get("custom_parameters") or start_data.get("customParameters") or {}
-                    from_number = custom_params.get("from_number") or custom_params.get("from;_number") or qp.get("from_number") or qp.get("From") or "unknown"
-                    to_number = custom_params.get("to_number") or custom_params.get("to;_number") or qp.get("to_number") or qp.get("To") or "unknown"
+                    from_number = custom_params.get("from_number") or qp.get("from_number") or qp.get("From") or "unknown"
+                    to_number = custom_params.get("to_number") or qp.get("to_number") or qp.get("To") or "unknown"
                     call_type = custom_params.get("call_type", qp.get("call_type", "inbound_routing"))
                     
                     # Strip spaces if any

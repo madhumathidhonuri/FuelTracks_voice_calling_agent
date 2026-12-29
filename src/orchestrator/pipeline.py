@@ -471,7 +471,6 @@ class AudioPipeline:
                 "I'm sorry, I'm having a connection issue. "
                 "Please call us back at +91 9000666914 or email info@fueltracks.in."
             )
-            self.processing_turn = False
 
     async def _tts_worker(self):
         """
@@ -504,21 +503,23 @@ class AudioPipeline:
                 if tts_audio:
                     if tts_sample_rate != self.sample_rate:
                         logger.info(f"Resampling TTS audio from {tts_sample_rate} Hz to {self.sample_rate} Hz for Exotel...")
-                        import numpy as np
-                        samples = np.frombuffer(tts_audio, dtype=np.int16)
-                        if len(samples) > 0:
-                            if tts_sample_rate > self.sample_rate:
-                                window_size = int(round(tts_sample_rate / self.sample_rate))
+                        def _resample(raw_pcm: bytes, src_rate: int, dst_rate: int) -> bytes:
+                            import numpy as np
+                            samples = np.frombuffer(raw_pcm, dtype=np.int16)
+                            if len(samples) == 0:
+                                return raw_pcm
+                            if src_rate > dst_rate:
+                                window_size = int(round(src_rate / dst_rate))
                                 if window_size > 1:
                                     kernel = np.ones(window_size) / window_size
                                     samples = np.convolve(samples, kernel, mode='same').astype(np.int16)
-
                             num_samples = len(samples)
-                            target_num_samples = int(num_samples * self.sample_rate / tts_sample_rate)
+                            target_num_samples = int(num_samples * dst_rate / src_rate)
                             src_indices = np.arange(num_samples)
                             target_indices = np.linspace(0, num_samples - 1, target_num_samples)
                             resampled_samples = np.interp(target_indices, src_indices, samples).astype(np.int16)
-                            tts_audio = resampled_samples.tobytes()
+                            return resampled_samples.tobytes()
+                        tts_audio = await asyncio.to_thread(_resample, tts_audio, tts_sample_rate, self.sample_rate)
                         tts_sample_rate = self.sample_rate
 
                     logger.info(f"Enqueuing synthesized audio for: '{sentence}' (TTS latency: {tts_latency_ms:.0f}ms)")
