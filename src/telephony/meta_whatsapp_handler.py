@@ -27,25 +27,18 @@ router = APIRouter(tags=["Meta WhatsApp Calling"])
 if settings.TURN_URL:
     try:
         from aioice import Connection as _AioiceConnection
+        from aioice.ice import TransportPolicy as _TransportPolicy
 
-        _orig_gather = _AioiceConnection.gather_candidates
+        _orig_init = _AioiceConnection.__init__
 
-        async def _relay_only_gather(self, *args, **kwargs):
-            await _orig_gather(self, *args, **kwargs)
-            relay = [c for c in self.local_candidates if getattr(c, "type", None) == "relay"]
-            if relay:
-                if hasattr(self, "_local_candidates") and isinstance(self._local_candidates, list):
-                    self._local_candidates[:] = relay
-                if hasattr(self, "_protocols") and isinstance(self._protocols, list):
-                    self._protocols[:] = [
-                        p for p in self._protocols
-                        if getattr(getattr(p, "candidate", None), "type", None) == "relay"
-                    ]
-                logger.info(f"aioice local_candidates restricted to {len(relay)} relay candidate(s)")
+        def _relay_only_init(self, *args, **kwargs):
+            kwargs["transport_policy"] = _TransportPolicy.RELAY
+            _orig_init(self, *args, **kwargs)
 
-        _AioiceConnection.gather_candidates = _relay_only_gather
+        _AioiceConnection.__init__ = _relay_only_init
+        logger.info("Installed native aioice TransportPolicy.RELAY filter")
     except Exception as _exc:
-        logger.warning(f"Could not install aioice relay-only filter: {_exc}")
+        logger.warning(f"Could not install aioice relay-only policy: {_exc}")
 
 meta_call_manager = CallManager()
 _active_calls: Dict[str, dict] = {}
